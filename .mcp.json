@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "shopping-cart": {
+      "type": "http",
+      "url": "${SHOPPING_CART_MCP_URL:-http://127.0.0.1:8000/mcp}",
+      "headers": {
+        "Authorization": "Bearer ${SHOPPING_CART_MCP_TOKEN}"
+      }
+    }
+  }
+}

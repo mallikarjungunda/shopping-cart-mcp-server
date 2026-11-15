@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "shopping-cart": {
+      "httpUrl": "${SHOPPING_CART_MCP_URL}",
+      "headers": {
+        "Authorization": "Bearer ${SHOPPING_CART_MCP_TOKEN}",
+        "X-Client-Profile": "gemini"
+      }
+    }
+  }
+}

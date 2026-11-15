@@ -3,245 +3,815 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Shopping Cart MCP Server: Technical Specification</title>
+<title>Shopping Cart MCP Server: Documentation</title>
+<meta name="description" content="Documentation for the Shopping Cart MCP Server: a FastMCP server that lets signed-in users browse a catalog, manage a cart and check out through Claude, Gemini and other MCP clients.">
 <style>
-:root{--bg:#faf9f6;--fg:#1c1c1a;--mut:#66665f;--card:#fff;--bd:#e2e0d8;--ac:#2a5bd7;--acbg:#e8eefc;--ok:#1f8a5b;--wn:#a86a0c;--code:#f1efe9;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#ecebe6;--mut:#a1a19a;--card:#1d1f25;--bd:#30323a;--ac:#8fb0ff;--acbg:#232b42;--ok:#4cc38a;--wn:#e0a64a;--code:#262932;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#15161a;--fg:#ecebe6;--mut:#a1a19a;--card:#1d1f25;--bd:#30323a;--ac:#8fb0ff;--acbg:#232b42;--ok:#4cc38a;--wn:#e0a64a;--code:#262932;color-scheme:dark}
-html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);scroll-behavior:smooth}
+:root{--bg:#faf9f6;--fg:#1c1c1a;--mut:#66665f;--card:#fff;--bd:#e2e0d8;--ac:#2a5bd7;--acbg:#e8eefc;--ok:#1f8a5b;--okbg:#e4f4ec;--wn:#a86a0c;--wnbg:#fbf1dd;--code:#f1efe9;--side:264px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#ecebe6;--mut:#a1a19a;--card:#1d1f25;--bd:#30323a;--ac:#8fb0ff;--acbg:#232b42;--ok:#4cc38a;--okbg:#17302a;--wn:#e0a64a;--wnbg:#33290f;--code:#262932;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#ecebe6;--mut:#a1a19a;--card:#1d1f25;--bd:#30323a;--ac:#8fb0ff;--acbg:#232b42;--ok:#4cc38a;--okbg:#17302a;--wn:#e0a64a;--wnbg:#33290f;--code:#262932;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--card);z-index:10}
-nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--card);border-bottom:1px solid var(--bd);display:flex;gap:4px;overflow-x:auto;padding:8px 12px}
-nav a{color:var(--mut);text-decoration:none;padding:6px 12px;border-radius:8px;white-space:nowrap;font-size:14px}
-nav a:hover{background:var(--acbg);color:var(--ac)}
-main{max-width:980px;margin:0 auto;padding:24px 16px 64px}
-h1{font-size:28px;line-height:1.2;margin:8px 0 6px}
-h2{font-size:22px;margin:48px 0 12px;padding-top:8px}
-h3{font-size:16px;margin:20px 0 6px}
-p{margin:8px 0}.mut{color:var(--mut)}
-.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--acbg);color:var(--ac);margin-right:4px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--ac)}
+/* layout */
+.side{position:fixed;inset:0 auto 0 0;width:var(--side);overflow-y:auto;background:var(--card);border-right:1px solid var(--bd);padding:20px 14px 32px}
+.brand{display:block;font-weight:700;font-size:16px;color:var(--fg);text-decoration:none;padding:0 10px}
+.ver{display:block;color:var(--mut);font-size:12px;padding:2px 10px 10px}
+.side h4{margin:18px 10px 4px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);font-weight:600}
+.side a.l{display:block;padding:5px 10px;border-radius:7px;color:var(--fg);text-decoration:none;font-size:14px;line-height:1.35}
+.side a.l:hover{background:var(--code)}
+.side a.l.on{background:var(--acbg);color:var(--ac);font-weight:600}
+main{margin-left:var(--side);padding:32px 40px 96px}
+.doc{max-width:860px;margin:0 auto}
+@media (max-width:900px){
+  html{scroll-padding-top:60px}
+  .side{position:sticky;top:0;inset:auto;width:auto;z-index:9;display:flex;align-items:center;gap:2px;overflow-x:auto;overflow-y:hidden;padding:8px 10px;border-right:0;border-bottom:1px solid var(--bd)}
+  .side h4,.ver{display:none}
+  .brand{white-space:nowrap;padding:0 8px 0 4px;font-size:14px}
+  .side a.l{white-space:nowrap}
+  main{margin-left:0;padding:20px 16px 72px}
+}
+/* type */
+h1{font-size:34px;line-height:1.15;margin:0 0 10px;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;margin:64px 0 12px;padding-top:20px;border-top:1px solid var(--bd)}
+h3{font-size:17px;margin:28px 0 8px}
+p{margin:10px 0}
+.lead{font-size:18px;color:var(--mut);margin:0 0 18px}
+.mut{color:var(--mut)}
+ul,ol{padding-left:22px;margin:10px 0}li{margin:4px 0}
+.tag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--acbg);color:var(--ac);margin:0 4px 10px 0;font-weight:600}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.wn{background:var(--wnbg);color:var(--wn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px}
-.card h3{margin-top:0}
-.wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+.card h3{margin:0 0 4px;font-size:15px}.card p{margin:0;font-size:14.5px;color:var(--mut)}
+.wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:12px;background:var(--card);margin:12px 0}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--bd);vertical-align:top}
-th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
 tr:last-child td{border-bottom:0}
-code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+td.nw{white-space:nowrap}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
 code{background:var(--code);padding:1px 5px;border-radius:5px}
-pre{background:var(--code);padding:12px;border-radius:10px;overflow-x:auto;margin:8px 0}
-.note{border-left:4px solid var(--wn);background:var(--card);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
-.tools{display:grid;grid-template-columns:230px 1fr;gap:12px}
-@media (max-width:700px){.tools{grid-template-columns:1fr}}
-.tl{display:flex;flex-direction:column;gap:4px}
-.tl button{font:inherit;font-size:14px;text-align:left;padding:8px 10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:8px;cursor:pointer}
-.tl button[aria-pressed="true"]{border-color:var(--ac);background:var(--acbg);color:var(--ac)}
-.bar{height:10px;background:var(--code);border-radius:99px;overflow:hidden;margin:6px 0 14px}
-.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .25s}
-.grp{margin:14px 0 4px;font-weight:600}
-label.ck{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer;font-size:15px}
-label.ck input{margin-top:5px;width:16px;height:16px;accent-color:var(--ok)}
+.pre{position:relative;margin:12px 0}
+pre{background:var(--code);padding:14px 16px;border-radius:10px;overflow-x:auto;margin:0;line-height:1.55;border:1px solid var(--bd)}
+pre code{background:none;padding:0}
+pre .c{color:var(--mut)}
+.cp{position:absolute;top:8px;right:8px;font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--bd);background:var(--card);color:var(--mut);border-radius:6px;cursor:pointer;opacity:0;transition:opacity .15s}
+.pre:hover .cp,.cp:focus{opacity:1}
+.note{border:1px solid var(--bd);border-left:4px solid var(--wn);background:var(--card);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0;font-size:15px}
+.note.info{border-left-color:var(--ac)}.note.good{border-left-color:var(--ok)}
+ol.steps{list-style:none;padding:0;counter-reset:s}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 6px 44px;margin:18px 0}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--acbg);color:var(--ac);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+ol.steps>li>strong:first-child{display:block;margin-bottom:2px}
+/* tool reference */
+.tool{background:var(--card);border:1px solid var(--bd);border-radius:12px;margin:16px 0;overflow:hidden}
+.tool>header{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--bd)}
+.tool>header h3{margin:0;font:600 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.tool>header h3 a{color:inherit;text-decoration:none}
+.pill{font-size:11.5px;padding:1px 8px;border-radius:99px;border:1px solid var(--bd);color:var(--mut);white-space:nowrap}
+.pill.s{background:var(--acbg);color:var(--ac);border-color:transparent}
+.pill.r{background:var(--okbg);color:var(--ok);border-color:transparent}
+.pill.w{background:var(--wnbg);color:var(--wn);border-color:transparent}
+.tool .body{padding:10px 16px 14px}
+.tool .body>p{margin:6px 0}
+.tool table{font-size:13.5px}
+.tool .wrap{border-radius:8px;margin:8px 0}
+.tool h4{margin:12px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
 svg text{fill:var(--fg);font:12px system-ui,sans-serif}
 svg .b{fill:var(--card);stroke:var(--bd);stroke-width:1.5}
 svg .a{fill:var(--acbg);stroke:var(--ac);stroke-width:1.5}
+svg .p{fill:none;stroke:var(--bd);stroke-width:1.5;stroke-dasharray:5 4}
 svg .g{fill:none;stroke:var(--mut);stroke-width:1.5}
 svg .d{stroke-dasharray:4 3}
 svg .s{fill:var(--mut);font-size:10.5px}
-.mermaid{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;overflow-x:auto}
+.mermaid{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;overflow-x:auto;font-size:13px}
+footer{margin-top:72px;padding-top:16px;border-top:1px solid var(--bd);color:var(--mut);font-size:14px}
 </style>
 </head>
 <body>
-<nav><a href="#overview">Overview</a><a href="#architecture">Architecture</a><a href="#tools">MCP tools</a><a href="#backend">Backend changes</a><a href="#security">Security</a><a href="#clients">Clients</a><a href="#checklist">Checklist</a></nav>
-<main>
+<nav class="side" aria-label="Documentation">
+<a class="brand" href="#top">Shopping Cart MCP</a><span class="ver">v0.1.0 · demo</span>
+<h4>Get started</h4>
+<a class="l" href="#overview">Overview</a>
+<a class="l" href="#quickstart">Quick start</a>
+<a class="l" href="#walkthrough">Try a shopping session</a>
+<h4>Connect a client</h4>
+<a class="l" href="#clients">Client guide</a>
+<a class="l" href="#profiles">Client profiles</a>
+<h4>Reference</h4>
+<a class="l" href="#tools">Tools</a>
+<a class="l" href="#checkout">Checkout flow</a>
+<a class="l" href="#errors">Errors</a>
+<a class="l" href="#config">Configuration</a>
+<a class="l" href="#cli">Commands</a>
+<a class="l" href="#demo-data">Demo data</a>
+<h4>How it works</h4>
+<a class="l" href="#architecture">Architecture</a>
+<a class="l" href="#auth">Authentication</a>
+<a class="l" href="#security">Security model</a>
+<h4>Operate</h4>
+<a class="l" href="#docker">Docker</a>
+<a class="l" href="#testing">Testing</a>
+<a class="l" href="#troubleshooting">Troubleshooting</a>
+<a class="l" href="#roadmap">Status and roadmap</a>
+</nav>
+
+<main id="top"><div class="doc">
+
 <section id="overview">
-<span class="tag">Demo application</span><span class="tag">v0.1</span><span class="tag">ChatGPT first</span>
+<span class="tag">Python 3.11+</span><span class="tag">FastMCP 4</span><span class="tag">Streamable HTTP</span><span class="tag wn">Demo, not production</span>
 <h1>Shopping Cart MCP Server</h1>
-<p class="mut">Technical specification for exposing the shopping-cart microservices to LLMs through the Model Context Protocol, with authenticated users, a real cart, and a safe checkout.</p>
-<div class="card"><h3>The idea in one analogy</h3><p>Think of a restaurant. The LLM is the customer, the backend services are the kitchen, and the <strong>MCP server is the waiter</strong>. The customer can only order what is on the menu (the tools), the waiter checks who is sitting at the table (OAuth token), and the waiter never lets the customer walk into the kitchen or name their own price.</p></div>
-<h3>Goals</h3>
+<p class="lead">A Model Context Protocol server that lets a signed-in user browse a catalog, manage a cart, check out and track orders through an LLM client such as Claude or Gemini.</p>
+<p>The server sits between the LLM and a shopping backend. Think of it as a waiter: the LLM is the customer, the backend is the kitchen, and the server only takes orders from the menu (nine tools), checks who is at the table (an OAuth access token), and never lets the customer name their own price.</p>
 <div class="grid">
-<div class="card"><h3>In scope</h3><p>Search products, manage a cart, check out, track order status. OAuth 2.1 login via a demo Spring Security auth server. One remote MCP server, ChatGPT as first client, adapters for Claude and Gemini after.</p></div>
-<div class="card"><h3>Out of scope</h3><p>Real payments (the credit-limit approval flow stands in), admin catalog tools, multi-tenant stores, inventory reservation across warehouses.</p></div>
-<div class="card"><h3>Teaching value</h3><p>Shows each MCP concept end to end: tools with schemas, annotations, resource-server auth, structured results, and human confirmation for risky actions.</p></div>
+<div class="card"><h3>Nine tools</h3><p>Search and view products, view and edit the cart, check out, and track orders.</p></div>
+<div class="card"><h3>Identity from the token</h3><p>The customer is the token's <code>sub</code> claim. No tool accepts a customer ID or a price.</p></div>
+<div class="card"><h3>Two-step checkout</h3><p>A preview returns a short-lived token; placing the order requires it. Retries never double-order.</p></div>
+<div class="card"><h3>One server, many clients</h3><p>Full JSON Schema for most clients, a conservative schema profile for Gemini.</p></div>
 </div>
-<h3>Key decisions</h3>
+<div class="note"><strong>What is real today.</strong> The MCP server, a mock store backend, a demo OAuth authorization server and the tests all run on your machine. The Spring Boot services from <a href="https://github.com/mallikarjungunda/spring-boot-kafka-example">spring-boot-kafka-example</a> and a Spring authorization server, which the mock and demo servers stand in for, are not built yet. See <a href="#roadmap">Status and roadmap</a>.</div>
+</section>
+
+<section id="quickstart">
+<h2>Quick start</h2>
+<p>You need Python 3.11 or newer. The whole demo runs locally: the MCP server on port 8000 and a mock store on port 8111. This path uses a token you mint yourself; for browser sign-in, see <a href="#c-oauth">OAuth sign-in</a>.</p>
+<ol class="steps">
+<li><strong>Install</strong>
+<div class="pre"><pre><code>git clone https://github.com/mallikarjungunda/shopping-cart-mcp-server.git
+cd shopping-cart-mcp-server
+python -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -e ".[dev]"</code></pre></div></li>
+<li><strong>Configure</strong>
+Copy the example environment file and set <code>BACKEND_SECRET</code> to any string of 32 or more characters. The server refuses to start without it.
+<div class="pre"><pre><code>cp .env.example .env
+python -c "import secrets; print(secrets.token_hex(24))"   <span class="c"># paste the output into BACKEND_SECRET in .env</span>
+set -a; source .env; set +a                                 <span class="c"># export the variables into this shell</span></code></pre></div></li>
+<li><strong>Create the demo signing key</strong>
+This writes an RSA key pair to <code>.dev/</code>. The server verifies tokens with the public key; you mint tokens with the private key.
+<div class="pre"><pre><code>shopping-cart-devtoken keys</code></pre></div></li>
+<li><strong>Start the mock store and the server</strong>
+Run each in its own terminal, with the <code>.env</code> variables exported in both.
+<div class="pre"><pre><code>shopping-cart-mock-backend    <span class="c"># http://127.0.0.1:8111</span></code></pre></div>
+<div class="pre"><pre><code>shopping-cart-mcp             <span class="c"># MCP endpoint: http://127.0.0.1:8000/mcp</span></code></pre></div></li>
+<li><strong>Mint an access token</strong>
+The token is for user <code>alice</code>, carries all four scopes and lasts 15 minutes unless you pass <code>--minutes</code>.
+<div class="pre"><pre><code>export TOKEN=$(shopping-cart-devtoken mint alice --minutes 480)</code></pre></div></li>
+<li><strong>Check that it works</strong>
+<div class="pre"><pre><code>shopping-cart-compat-check http://127.0.0.1:8000/mcp --token "$TOKEN"</code></pre></div>
+You should see <code>9 tools</code>. The standard profile also lists schema features Gemini would reject, which is expected; add <code>--profile gemini</code> to see a clean report. Add <code>--show</code> to print every tool schema.</li>
+</ol>
+<p>Next, <a href="#clients">connect a client</a>. The fastest is Claude Code from this folder, or the MCP Inspector.</p>
+</section>
+
+<section id="walkthrough">
+<h2>Try a shopping session</h2>
+<p>With a client connected, these prompts exercise every tool against the <a href="#demo-data">demo catalog</a>.</p>
 <div class="wrap"><table>
-<tr><th>Area</th><th>Decision</th><th>Why</th></tr>
-<tr><td>MCP server</td><td>Python 3.11+, FastMCP 4, Streamable HTTP at <code>/mcp</code></td><td>FastMCP provides tools, token verification and per-tool scopes; remote HTTP is what hosted LLM clients need. Backend services stay Spring Boot</td></tr>
-<tr><td>Auth</td><td>Spring Authorization Server (demo users), OAuth 2.1 code flow with PKCE, JWT access tokens</td><td>MCP treats the server as an OAuth resource server</td></tr>
-<tr><td>Identity</td><td>Customer ID always comes from the token <code>sub</code> claim, never from tool input</td><td>Stops one user acting as another</td></tr>
-<tr><td>Cart</td><td>New cart service with server-side price snapshots and a version number</td><td>Existing APIs have no cart and trust client-sent prices</td></tr>
-<tr><td>Checkout</td><td>Two-step: preview, then confirm, with an idempotency key</td><td>The LLM must get explicit user approval and a retry must not double-order</td></tr>
-<tr><td>Multi-LLM</td><td>Core tool layer plus thin per-client adapters</td><td>Client quirks stay out of business logic</td></tr>
+<tr><th>Say this</th><th>Tools the model calls</th><th>What you should see</th></tr>
+<tr><td>Find a laptop under $1000</td><td><code>search_products</code></td><td>ThinkPad E14 at $899</td></tr>
+<tr><td>Tell me more about it</td><td><code>get_product</code></td><td>Manufacturer, description, 8 in stock</td></tr>
+<tr><td>Add it and two USB-C cables to my cart</td><td><code>add_to_cart</code> twice</td><td>Cart subtotal $924.00</td></tr>
+<tr><td>Make that one cable</td><td><code>update_cart_item</code></td><td>Subtotal $911.50, cart version goes up</td></tr>
+<tr><td>Check out</td><td><code>view_cart</code>, <code>checkout</code> (preview)</td><td>A summary and a request for your approval. Nothing is ordered yet</td></tr>
+<tr><td>Yes, place the order</td><td><code>checkout</code> (confirm), <code>get_order_status</code></td><td>Order <code>PENDING</code>, then <code>APPROVED</code> about two seconds later</td></tr>
+<tr><td>Show my recent orders</td><td><code>list_orders</code></td><td>The order you just placed</td></tr>
 </table></div>
-<div class="note"><strong>Status:</strong> the FastMCP server, a mock backend that follows this contract, and 18 tests are built (see the repo). The Spring changes below are still to do. <strong>Assumption to confirm:</strong> ChatGPT needs a public HTTPS URL for the MCP server. For the demo, use a tunnel (for example ngrok) or a small cloud deploy. Check OpenAI’s current connector requirements before Phase 4.</div>
+<p>To see a rejection, mint a token for <code>bob</code>, whose demo credit limit is $100, and order anything more expensive: the order ends as <code>REJECTED</code>.</p>
+</section>
+
+<section id="clients">
+<h2>Client guide</h2>
+<p>Every client talks to the same endpoint, <code>/mcp</code>, over Streamable HTTP, and sends the access token as <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+<div class="wrap"><table>
+<tr><th>Client</th><th>Works today</th><th>Needs</th></tr>
+<tr><td><a href="#c-claude-code">Claude Code</a></td><td><span class="tag ok">Checked</span></td><td>Local server and a minted token</td></tr>
+<tr><td><a href="#c-inspector">MCP Inspector</a></td><td><span class="tag wn">Not run live</span></td><td>Local server and a minted token</td></tr>
+<tr><td><a href="#c-gemini-cli">Gemini CLI</a></td><td><span class="tag wn">Not run live</span></td><td>Local server and a minted token</td></tr>
+<tr><td><a href="#c-claude-api">Claude API</a></td><td><span class="tag wn">Not run live</span></td><td>Public HTTPS address; you supply the token</td></tr>
+<tr><td><a href="#c-gemini-api">Gemini API</a></td><td><span class="tag wn">Not run live</span></td><td>Stable public HTTPS address; you supply the token</td></tr>
+<tr><td><a href="#c-oauth">Claude Code with OAuth sign-in</a></td><td><span class="tag wn">Not run live</span></td><td>Local server and the demo authorization server</td></tr>
+<tr><td><a href="#c-claude-ai">Claude.ai, Claude Desktop</a></td><td><span class="tag wn">Not run live</span></td><td>The demo authorization server and two public HTTPS addresses</td></tr>
+<tr><td>ChatGPT</td><td><span class="tag wn">Planned</span></td><td>Not set up yet</td></tr>
+</table></div>
+<p class="mut">"Not run live" means the config follows the vendor's documentation but has not been run against the real client from this repo. The OAuth sign-in flow itself has been run end to end with a scripted client. Verify with your own keys.</p>
+
+<h3 id="c-claude-code">Claude Code</h3>
+<p>The repo ships <code>.mcp.json</code>, which reads the address and token from the environment, so no secret is committed. From the repo folder:</p>
+<div class="pre"><pre><code>shopping-cart-devtoken mint alice --minutes 480   <span class="c"># paste into SHOPPING_CART_MCP_TOKEN in .env</span>
+set -a; source .env; set +a
+claude                                            <span class="c"># approve the "shopping-cart" server, then check with /mcp</span></code></pre></div>
+<p><code>SHOPPING_CART_MCP_URL</code> defaults to <code>http://127.0.0.1:8000/mcp</code>. To add the server to another project instead:</p>
+<div class="pre"><pre><code>claude mcp add --transport http shopping-cart "http://127.0.0.1:8000/mcp" \
+  --header "Authorization: Bearer $TOKEN"</code></pre></div>
+
+<h3 id="c-inspector">MCP Inspector</h3>
+<div class="pre"><pre><code>npx @modelcontextprotocol/inspector</code></pre></div>
+<p>Choose the Streamable HTTP transport, enter <code>http://127.0.0.1:8000/mcp</code>, and add the header <code>Authorization: Bearer &lt;token&gt;</code>. The Inspector is the easiest way to call one tool at a time and read the raw result.</p>
+
+<h3 id="c-gemini-cli">Gemini CLI</h3>
+<p>The repo ships <code>.gemini/settings.json</code>. It has no default address, so <code>SHOPPING_CART_MCP_URL</code> must be set. It sends <code>X-Client-Profile: gemini</code> so the server publishes <a href="#profiles">Gemini-safe schemas</a>.</p>
+<div class="pre"><pre><code>set -a; source .env; set +a
+gemini            <span class="c"># check with /mcp</span></code></pre></div>
+<div class="pre"><pre><code>{
+  "mcpServers": {
+    "shopping-cart": {
+      "httpUrl": "${SHOPPING_CART_MCP_URL}",
+      "headers": {
+        "Authorization": "Bearer ${SHOPPING_CART_MCP_TOKEN}",
+        "X-Client-Profile": "gemini"
+      }
+    }
+  }
+}</code></pre></div>
+
+<h3 id="c-claude-api">Claude API</h3>
+<p>Use the MCP connector in the Messages API. Anthropic's servers call yours, so the address must be public HTTPS, and you obtain and refresh the access token yourself. Full script: <a href="https://github.com/mallikarjungunda/shopping-cart-mcp-server/blob/main/examples/claude_api.py"><code>examples/claude_api.py</code></a>.</p>
+<div class="pre"><pre><code>response = client.beta.messages.create(
+    model="claude-sonnet-5-5",
+    max_tokens=1000,
+    messages=[{"role": "user", "content": "Find a laptop under $1000 and add it to my cart."}],
+    mcp_servers=[{
+        "type": "url",
+        "url": os.environ["MCP_URL"],          <span class="c"># https://YOUR-HOST/mcp</span>
+        "name": "shopping-cart",
+        "authorization_token": os.environ["MCP_TOKEN"],
+    }],
+    tools=[{"type": "mcp_toolset", "mcp_server_name": "shopping-cart"}],
+    betas=["mcp-client-2025-11-20"],
+)</code></pre></div>
+
+<h3 id="c-gemini-api">Gemini API</h3>
+<p>Register the server as an <code>mcp_server</code> tool in the Interactions API. Send <code>X-Client-Profile: gemini</code> and use a stable HTTPS host, since temporary tunnel hosts may be rejected. The call below is a sketch: check Google's current Interactions API reference for exact field and model names. Full script: <a href="https://github.com/mallikarjungunda/shopping-cart-mcp-server/blob/main/examples/gemini_interactions.py"><code>examples/gemini_interactions.py</code></a>.</p>
+<div class="pre"><pre><code>tool = {
+    "type": "mcp_server",
+    "name": "shopping-cart",
+    "url": os.environ["MCP_URL"],
+    "headers": {"Authorization": f"Bearer {os.environ['MCP_TOKEN']}", "X-Client-Profile": "gemini"},
+}
+interaction = client.interactions.create(model="gemini-3.5-flash", input="...", tools=[tool])</code></pre></div>
+
+<h3 id="c-oauth">OAuth sign-in with the demo authorization server</h3>
+<p>Connector-style clients do not accept a pasted token. They send the user to an authorization server to sign in. <code>shopping-cart-auth-server</code> is a demo one: it shows a login page for made-up users and issues tokens signed with the same <code>.dev/</code> key the MCP server already trusts, so the MCP server needs no other setting. Start it next to the other two processes:</p>
+<div class="pre"><pre><code>shopping-cart-auth-server     <span class="c"># http://127.0.0.1:9000, prints the demo sign-ins at startup</span></code></pre></div>
+<p>Set <code>DEMO_USERS=alice:a-password,bob:another</code> to choose the passwords (8 or more characters each). If it is unset, random passwords for <code>alice</code> and <code>bob</code> are printed each time the server starts.</p>
+<p>To try the sign-in locally, add the server to Claude Code with no header, then run <code>/mcp</code> inside Claude Code and sign in through the browser:</p>
+<div class="pre"><pre><code>claude mcp add --transport http shopping-cart-oauth http://127.0.0.1:8000/mcp</code></pre></div>
+
+<h3 id="c-claude-ai">Claude.ai and Claude Desktop</h3>
+<p>Anthropic's servers must reach both the MCP server and the authorization server, so each needs its own public HTTPS address, for example two tunnels.</p>
+<div class="pre"><pre><code><span class="c"># in .env</span>
+PUBLIC_URL=https://YOUR-MCP-HOST          <span class="c"># tunnel to 127.0.0.1:8000</span>
+OAUTH_ISSUER=https://YOUR-AUTH-HOST       <span class="c"># tunnel to 127.0.0.1:9000</span>
+DEMO_USERS=alice:choose-a-password,bob:choose-another</code></pre></div>
+<ol>
+<li>Export the variables again and restart <code>shopping-cart-auth-server</code> and <code>shopping-cart-mcp</code>.</li>
+<li>In Claude, open Settings, then Connectors, and add a custom connector with <code>https://YOUR-MCP-HOST/mcp</code>.</li>
+<li>Sign in as a demo user and approve the requested scopes.</li>
+</ol>
+<p>Claude registers itself through dynamic client registration and returns to <code>https://claude.ai/api/mcp/auth_callback</code>. Anthropic notes that address may move to <code>claude.com</code>.</p>
+<div class="note">Tunnelling the demo servers puts a login page with demo passwords on the public internet. Choose your own passwords with <code>DEMO_USERS</code>, and close the tunnels when you are done.</div>
+</section>
+
+<section id="profiles">
+<h2>Client profiles</h2>
+<p>One set of tools serves every client. Only the <em>published</em> input schemas differ. Gemini function declarations accept an OpenAPI-style subset of JSON Schema, and an unsupported keyword can fail a whole request with a generic 400.</p>
+<div class="wrap"><table>
+<tr><th>Profile</th><th>Published schema</th><th>For</th></tr>
+<tr><td class="nw"><code>standard</code></td><td>Full JSON Schema: <code>anyOf</code>, <code>pattern</code>, numeric bounds, defaults</td><td>Claude, ChatGPT, MCP Inspector and most clients</td></tr>
+<tr><td class="nw"><code>gemini</code></td><td>Optional parameters flattened from <code>anyOf [X, null]</code> to <code>X</code>; <code>pattern</code>, bounds, lengths, defaults and titles removed and restated in the description, for example "Allowed: 1 to 10, default 1."</td><td>Gemini API and Gemini CLI</td></tr>
+</table></div>
+<p>The profile is chosen per request, in this order:</p>
+<ol>
+<li>The <code>X-Client-Profile</code> request header (<code>standard</code> or <code>gemini</code>).</li>
+<li>The MCP client name, if it contains <code>gemini</code> or <code>google</code>.</li>
+<li>The <code>CLIENT_PROFILE</code> setting, default <code>standard</code>.</li>
+</ol>
+<div class="note good">Removing keywords from the published schema does not weaken validation. Every call is still validated on the server against the full rules, whichever profile the client saw.</div>
+</section>
+
+<section id="tools">
+<h2>Tools</h2>
+<p>All tools need a valid access token. Tools that also need a scope are hidden from clients whose token lacks it. Results are structured JSON. Money values are numbers rounded to two decimals.</p>
+<div class="wrap"><table>
+<tr><th>Tool</th><th>Scope</th><th>Purpose</th></tr>
+<tr><td><a href="#t-search_products"><code>search_products</code></a></td><td>none</td><td>Search the catalog</td></tr>
+<tr><td><a href="#t-get_product"><code>get_product</code></a></td><td>none</td><td>Full details for one product</td></tr>
+<tr><td><a href="#t-view_cart"><code>view_cart</code></a></td><td><code>cart:read</code></td><td>Show the cart and its version</td></tr>
+<tr><td><a href="#t-add_to_cart"><code>add_to_cart</code></a></td><td><code>cart:write</code></td><td>Add a product</td></tr>
+<tr><td><a href="#t-update_cart_item"><code>update_cart_item</code></a></td><td><code>cart:write</code></td><td>Set a line item's quantity</td></tr>
+<tr><td><a href="#t-remove_from_cart"><code>remove_from_cart</code></a></td><td><code>cart:write</code></td><td>Remove a line item</td></tr>
+<tr><td><a href="#t-checkout"><code>checkout</code></a></td><td><code>orders:write</code></td><td>Preview, then place, an order</td></tr>
+<tr><td><a href="#t-get_order_status"><code>get_order_status</code></a></td><td><code>orders:read</code></td><td>Check one order</td></tr>
+<tr><td><a href="#t-list_orders"><code>list_orders</code></a></td><td><code>orders:read</code></td><td>List recent orders</td></tr>
+</table></div>
+
+<article class="tool" id="t-search_products">
+<header><h3><a href="#t-search_products">search_products</a></h3><span class="pill s">any valid token</span><span class="pill r">read-only</span></header>
+<div class="body"><p>Search the catalog by keyword, category or price ceiling. All parameters are optional; with none, it returns the first products in the catalog.</p>
+<h4>Parameters</h4>
+<div class="wrap"><table>
+<tr><th>Name</th><th>Type</th><th>Rules</th><th>Description</th></tr>
+<tr><td><code>query</code></td><td>string</td><td>optional, max 100 chars</td><td>Keywords. Every word must match the name, category, manufacturer or description</td></tr>
+<tr><td><code>category</code></td><td>string</td><td>optional, max 60 chars</td><td>Exact category name, case-insensitive</td></tr>
+<tr><td><code>max_price</code></td><td>number</td><td>optional, above 0</td><td>Price ceiling</td></tr>
+<tr><td><code>limit</code></td><td>integer</td><td>1 to 20, default 10</td><td>Maximum results</td></tr>
+</table></div>
+<h4>Returns</h4>
+<div class="pre"><pre><code>[{ "product_id": "104", "name": "ThinkPad E14", "category": "Laptops", "price": 899.0, "in_stock": true }]</code></pre></div></div>
+</article>
+
+<article class="tool" id="t-get_product">
+<header><h3><a href="#t-get_product">get_product</a></h3><span class="pill s">any valid token</span><span class="pill r">read-only</span></header>
+<div class="body"><p>Get full details for one product.</p>
+<h4>Parameters</h4>
+<div class="wrap"><table>
+<tr><th>Name</th><th>Type</th><th>Rules</th><th>Description</th></tr>
+<tr><td><code>product_id</code></td><td>string</td><td>required, 1 to 40 chars, letters, digits, <code>_</code> and <code>-</code></td><td>Product ID from <code>search_products</code></td></tr>
+</table></div>
+<h4>Returns</h4>
+<div class="pre"><pre><code>{ "product_id": "104", "name": "ThinkPad E14", "category": "Laptops", "price": 899.0, "in_stock": true,
+  "manufacturer": "Lenovo", "description": "14in business laptop, 16GB RAM.", "stock": 8 }</code></pre></div></div>
+</article>
+
+<article class="tool" id="t-view_cart">
+<header><h3><a href="#t-view_cart">view_cart</a></h3><span class="pill s">cart:read</span><span class="pill r">read-only</span></header>
+<div class="body"><p>Show the signed-in user's cart with totals and its version number. The version increases on every change and is what <code>checkout</code> needs. Takes no parameters.</p>
+<h4>Returns: the cart</h4>
+<div class="pre"><pre><code>{ "cart_id": "c-1001", "version": 3, "currency": "USD", "subtotal": 911.5,
+  "items": [
+    { "product_id": "104", "name": "ThinkPad E14", "quantity": 1, "unit_price": 899.0, "line_total": 899.0 },
+    { "product_id": "107", "name": "USB-C Cable 2m", "quantity": 1, "unit_price": 12.5, "line_total": 12.5 }
+  ] }</code></pre></div></div>
+</article>
+
+<article class="tool" id="t-add_to_cart">
+<header><h3><a href="#t-add_to_cart">add_to_cart</a></h3><span class="pill s">cart:write</span><span class="pill w">write</span></header>
+<div class="body"><p>Add a product to the cart. The price always comes from the store. Adding a product that is already in the cart increases its quantity.</p>
+<h4>Parameters</h4>
+<div class="wrap"><table>
+<tr><th>Name</th><th>Type</th><th>Rules</th><th>Description</th></tr>
+<tr><td><code>product_id</code></td><td>string</td><td>required</td><td>Product ID from <code>search_products</code></td></tr>
+<tr><td><code>quantity</code></td><td>integer</td><td>1 to 10, default 1</td><td>How many to add</td></tr>
+</table></div>
+<h4>Returns</h4><p>The updated cart, in the same shape as <code>view_cart</code>. The demo store rejects more than 10 of one item, more than 20 different items, and quantities above stock.</p></div>
+</article>
+
+<article class="tool" id="t-update_cart_item">
+<header><h3><a href="#t-update_cart_item">update_cart_item</a></h3><span class="pill s">cart:write</span><span class="pill w">write</span><span class="pill">idempotent</span></header>
+<div class="body"><p>Set the quantity of a line item that is already in the cart.</p>
+<h4>Parameters</h4>
+<div class="wrap"><table>
+<tr><th>Name</th><th>Type</th><th>Rules</th><th>Description</th></tr>
+<tr><td><code>product_id</code></td><td>string</td><td>required</td><td>A product already in the cart</td></tr>
+<tr><td><code>quantity</code></td><td>integer</td><td>required, 1 to 10</td><td>The new quantity. To remove the item, use <code>remove_from_cart</code></td></tr>
+</table></div>
+<h4>Returns</h4><p>The updated cart.</p></div>
+</article>
+
+<article class="tool" id="t-remove_from_cart">
+<header><h3><a href="#t-remove_from_cart">remove_from_cart</a></h3><span class="pill s">cart:write</span><span class="pill w">destructive</span><span class="pill">idempotent</span></header>
+<div class="body"><p>Remove a line item from the cart.</p>
+<h4>Parameters</h4>
+<div class="wrap"><table>
+<tr><th>Name</th><th>Type</th><th>Rules</th><th>Description</th></tr>
+<tr><td><code>product_id</code></td><td>string</td><td>required</td><td>A product in the cart</td></tr>
+</table></div>
+<h4>Returns</h4><p>The updated cart.</p></div>
+</article>
+
+<article class="tool" id="t-checkout">
+<header><h3><a href="#t-checkout">checkout</a></h3><span class="pill s">orders:write</span><span class="pill w">destructive</span></header>
+<div class="body"><p>Preview or place an order for the current cart. Call it with <code>confirm=false</code> first, show the user the summary, and only after they explicitly agree call it again with <code>confirm=true</code> and the <code>confirmation_token</code> from that preview. See <a href="#checkout">Checkout flow</a>.</p>
+<h4>Parameters</h4>
+<div class="wrap"><table>
+<tr><th>Name</th><th>Type</th><th>Rules</th><th>Description</th></tr>
+<tr><td><code>cart_version</code></td><td>integer</td><td>required, 0 or more</td><td>The version from <code>view_cart</code></td></tr>
+<tr><td><code>confirm</code></td><td>boolean</td><td>default <code>false</code></td><td><code>false</code> previews only; <code>true</code> places the order</td></tr>
+<tr><td><code>confirmation_token</code></td><td>string</td><td>max 64 chars, required when <code>confirm=true</code></td><td>The token returned by the preview</td></tr>
+</table></div>
+<h4>Returns</h4>
+<div class="pre"><pre><code><span class="c">// confirm=false</span>
+{ "stage": "preview", "cart_id": "c-1001", "cart_version": 3, "items": [...], "total": 911.5, "currency": "USD",
+  "confirmation_token": "1794790000.5f1c…", "message": "Preview only. Nothing has been ordered. …" }
+
+<span class="c">// confirm=true</span>
+{ "stage": "placed", "cart_id": "c-1001", "cart_version": 3, "items": [...], "total": 911.5, "currency": "USD",
+  "order_id": "o-1002", "status": "PENDING", "message": "Order submitted. Awaiting approval. …" }</code></pre></div></div>
+</article>
+
+<article class="tool" id="t-get_order_status">
+<header><h3><a href="#t-get_order_status">get_order_status</a></h3><span class="pill s">orders:read</span><span class="pill r">read-only</span></header>
+<div class="body"><p>Check an order. The model is told not to say an order is placed until the status is <code>APPROVED</code>. Another user's order ID returns the same "Not found" as a missing one.</p>
+<h4>Parameters</h4>
+<div class="wrap"><table>
+<tr><th>Name</th><th>Type</th><th>Rules</th><th>Description</th></tr>
+<tr><td><code>order_id</code></td><td>string</td><td>required, 1 to 40 chars, letters, digits, <code>_</code> and <code>-</code></td><td>Order ID from <code>checkout</code> or <code>list_orders</code></td></tr>
+</table></div>
+<h4>Returns</h4>
+<div class="pre"><pre><code>{ "order_id": "o-1002", "status": "APPROVED", "total": 911.5, "created_at": "2026-11-15T12:30:00+00:00",
+  "items": [...], "message": "Approved. The order is placed." }</code></pre></div>
+<div class="wrap"><table>
+<tr><th>Status</th><th>Meaning</th></tr>
+<tr><td><code>PENDING</code></td><td>Awaiting the credit check. Not placed yet</td></tr>
+<tr><td><code>APPROVED</code></td><td>The order is placed</td></tr>
+<tr><td><code>REJECTED</code></td><td>Most likely the total exceeds the account's credit limit</td></tr>
+</table></div></div>
+</article>
+
+<article class="tool" id="t-list_orders">
+<header><h3><a href="#t-list_orders">list_orders</a></h3><span class="pill s">orders:read</span><span class="pill r">read-only</span></header>
+<div class="body"><p>List the signed-in user's most recent orders, newest first.</p>
+<h4>Parameters</h4>
+<div class="wrap"><table>
+<tr><th>Name</th><th>Type</th><th>Rules</th><th>Description</th></tr>
+<tr><td><code>limit</code></td><td>integer</td><td>1 to 20, default 5</td><td>Maximum results</td></tr>
+</table></div>
+<h4>Returns</h4>
+<div class="pre"><pre><code>[{ "order_id": "o-1002", "status": "APPROVED", "total": 911.5, "created_at": "2026-11-15T12:30:00+00:00" }]</code></pre></div></div>
+</article>
+</section>
+
+<section id="checkout">
+<h2>Checkout flow</h2>
+<p>Placing an order is the one action that costs the user money, so it takes two calls and the server enforces the order of them.</p>
+<pre class="mermaid">sequenceDiagram
+participant U as User
+participant L as LLM client
+participant M as MCP server
+participant S as Store
+L->>M: view_cart
+M-->>L: cart, version 3
+L->>M: checkout(cart_version=3, confirm=false)
+M-->>L: preview: items, total, confirmation_token
+L->>U: Show the summary and ask
+U-->>L: Yes, place it
+L->>M: checkout(cart_version=3, confirm=true, confirmation_token)
+M->>S: POST /orders with Idempotency-Key
+S-->>M: order, PENDING
+M-->>L: placed: order_id, PENDING
+L->>M: get_order_status(order_id)
+M-->>L: APPROVED</pre>
+<h3>Rules the server enforces</h3>
+<div class="wrap"><table>
+<tr><th>Rule</th><th>Detail</th></tr>
+<tr><td>A preview must come first</td><td>The confirmation token is an HMAC over the customer, cart ID, cart version and an expiry. A token from another user, cart or cart version is rejected</td></tr>
+<tr><td>The token expires</td><td>After 10 minutes by default (<code>CONFIRM_TTL_SECONDS</code>). Preview again to get a new one</td></tr>
+<tr><td>The cart must not have changed</td><td>If <code>cart_version</code> is not the cart's current version, the call fails and the model is told to view the cart and preview again</td></tr>
+<tr><td>Order totals are capped</td><td>A cart above <code>MAX_ORDER_TOTAL</code> (default 5000) cannot be previewed or ordered</td></tr>
+<tr><td>Empty carts are refused</td><td>Both at preview and at confirm</td></tr>
+<tr><td>Retries are safe</td><td>The order is sent with the idempotency key <code>cart_id:cart_version</code>. Repeating a confirm call returns the same order, even if the first response was lost</td></tr>
+</table></div>
+<div class="note info">The token proves a preview happened. It does not prove a human agreed, so the client's own tool-approval prompt remains the human check. <code>checkout</code> is annotated as destructive so that clients ask.</div>
+<p>After a successful order the store empties the cart and its version increases.</p>
+</section>
+
+<section id="errors">
+<h2>Errors</h2>
+<p>Tool errors are short messages written for the model, telling it what to do next. Internal details are masked: the model never sees stack traces or raw backend responses.</p>
+<div class="wrap"><table>
+<tr><th>Message</th><th>Cause</th><th>What to do</th></tr>
+<tr><td>The cart changed since you last viewed it…</td><td><code>cart_version</code> is stale</td><td>Call <code>view_cart</code>, then preview again</td></tr>
+<tr><td>A valid confirmation_token is required…</td><td>Missing, expired or mismatched token on <code>confirm=true</code></td><td>Preview again and use the new token</td></tr>
+<tr><td>The cart is empty.</td><td>Checkout with nothing in the cart</td><td>Add items first</td></tr>
+<tr><td>Order total exceeds the demo limit of 5000…</td><td>Cart subtotal above <code>MAX_ORDER_TOTAL</code></td><td>Remove items</td></tr>
+<tr><td>The store did not answer, so the order may or may not have been placed…</td><td>Backend failure during confirm</td><td>Repeat the same call; it cannot create a duplicate</td></tr>
+<tr><td>Insufficient stock for that quantity.</td><td>Quantity above stock</td><td>Lower the quantity</td></tr>
+<tr><td>Maximum quantity per item is 10.</td><td>Repeated adds pass 10 of one item</td><td>Lower the quantity</td></tr>
+<tr><td>The cart is full (20 different items).</td><td>Too many distinct products</td><td>Remove an item</td></tr>
+<tr><td>Not found.</td><td>Unknown product or order, an item not in the cart, or an order that belongs to someone else</td><td>Check the ID</td></tr>
+<tr><td>The store is temporarily unavailable…</td><td>The backend is not reachable</td><td>Start the backend or check <code>BACKEND_URL</code></td></tr>
+<tr><td>The store had an internal error…</td><td>Backend returned a 5xx</td><td>Retry shortly</td></tr>
+<tr><td>The store rejected this request for the current user.</td><td>Backend returned 401 or 403</td><td>Check that both processes share the same <code>BACKEND_SECRET</code></td></tr>
+<tr><td>Too many requests…</td><td>Backend returned 429</td><td>Slow down and retry</td></tr>
+</table></div>
+<p>A request with a missing, expired or wrongly signed access token never reaches a tool. The server answers with HTTP 401 and a pointer to its OAuth protected-resource metadata. Arguments that break a schema rule, such as a quantity of 11, are rejected by validation before the tool runs.</p>
+</section>
+
+<section id="config">
+<h2>Configuration</h2>
+<p>All settings are environment variables. <code>.env.example</code> lists the common ones. The server does not read <code>.env</code> itself, so export the variables into the shell with <code>set -a; source .env; set +a</code>.</p>
+<h3>Server</h3>
+<div class="wrap"><table>
+<tr><th>Variable</th><th>Default</th><th>Purpose</th></tr>
+<tr><td class="nw"><code>BACKEND_SECRET</code></td><td><strong>required</strong></td><td>At least 32 characters. Signs the downstream tokens sent to the backend and the checkout confirmation tokens. The mock backend must use the same value</td></tr>
+<tr><td class="nw"><code>BACKEND_URL</code></td><td class="nw"><code>http://localhost:8111/shoppingcart/api</code></td><td>Base address of the store API</td></tr>
+<tr><td class="nw"><code>BACKEND_AUDIENCE</code></td><td><code>shopping-cart-api</code></td><td>Audience claim of the downstream token</td></tr>
+<tr><td class="nw"><code>BACKEND_TIMEOUT</code></td><td><code>10</code></td><td>Backend request timeout, in seconds</td></tr>
+<tr><td class="nw"><code>HOST</code></td><td><code>127.0.0.1</code></td><td>Bind address. The Docker image sets <code>0.0.0.0</code></td></tr>
+<tr><td class="nw"><code>PORT</code></td><td><code>8000</code></td><td>Listen port</td></tr>
+<tr><td class="nw"><code>PUBLIC_URL</code></td><td><code>http://localhost:8000</code></td><td>The address clients use to reach this server. Published in the OAuth metadata, so set it to the public HTTPS address when tunnelled or deployed</td></tr>
+<tr><td class="nw"><code>CLIENT_PROFILE</code></td><td><code>standard</code></td><td>Default <a href="#profiles">schema profile</a>: <code>standard</code> or <code>gemini</code></td></tr>
+<tr><td class="nw"><code>MAX_ORDER_TOTAL</code></td><td><code>5000</code></td><td>Largest order total the server will preview or place</td></tr>
+<tr><td class="nw"><code>CONFIRM_TTL_SECONDS</code></td><td><code>600</code></td><td>How long a checkout confirmation token stays valid</td></tr>
+</table></div>
+<h3>Authentication</h3>
+<div class="wrap"><table>
+<tr><th>Variable</th><th>Default</th><th>Purpose</th></tr>
+<tr><td class="nw"><code>AUTH_MODE</code></td><td><code>dev</code></td><td><code>dev</code> verifies tokens with a local public key file. <code>jwks</code> verifies tokens from a real authorization server</td></tr>
+<tr><td class="nw"><code>OAUTH_ISSUER</code></td><td><code>http://localhost:9000</code></td><td>Required <code>iss</code> claim, and the authorization server advertised to clients</td></tr>
+<tr><td class="nw"><code>OAUTH_AUDIENCE</code></td><td><code>shopping-cart-mcp</code></td><td>Required <code>aud</code> claim</td></tr>
+<tr><td class="nw"><code>JWKS_URI</code></td><td>none</td><td>Required when <code>AUTH_MODE=jwks</code></td></tr>
+<tr><td class="nw"><code>DEV_PUBLIC_KEY_FILE</code></td><td><code>.dev/public.pem</code></td><td>Public key used when <code>AUTH_MODE=dev</code>, relative to the working directory</td></tr>
+</table></div>
+<h3>Demo authorization server</h3>
+<div class="wrap"><table>
+<tr><th>Variable</th><th>Default</th><th>Purpose</th></tr>
+<tr><td class="nw"><code>DEMO_USERS</code></td><td>random passwords</td><td>Sign-ins as <code>user:password</code> pairs separated by commas, passwords of 8 or more characters. Unset, the server prints random passwords for <code>alice</code> and <code>bob</code> at startup</td></tr>
+<tr><td class="nw"><code>AUTH_HOST</code></td><td><code>127.0.0.1</code></td><td>Bind address</td></tr>
+<tr><td class="nw"><code>AUTH_PORT</code></td><td><code>9000</code></td><td>Listen port</td></tr>
+<tr><td class="nw"><code>AUTH_PRIVATE_KEY_FILE</code></td><td><code>.dev/private.pem</code></td><td>Key that signs access tokens</td></tr>
+<tr><td class="nw"><code>ACCESS_TOKEN_MINUTES</code></td><td><code>15</code></td><td>Access token lifetime</td></tr>
+</table></div>
+<p>It also reads <code>OAUTH_ISSUER</code>, its own public address, and <code>OAUTH_AUDIENCE</code>. Both must match the MCP server's values.</p>
+<h3>Mock backend and clients</h3>
+<div class="wrap"><table>
+<tr><th>Variable</th><th>Default</th><th>Purpose</th></tr>
+<tr><td class="nw"><code>MOCK_PORT</code></td><td><code>8111</code></td><td>Port of <code>shopping-cart-mock-backend</code>. It also reads <code>BACKEND_SECRET</code> and <code>BACKEND_AUDIENCE</code></td></tr>
+<tr><td class="nw"><code>SHOPPING_CART_MCP_URL</code></td><td class="nw"><code>http://127.0.0.1:8000/mcp</code> in <code>.mcp.json</code></td><td>Server address read by the Claude Code and Gemini CLI configs. Gemini CLI has no default</td></tr>
+<tr><td class="nw"><code>SHOPPING_CART_MCP_TOKEN</code></td><td>none</td><td>Access token read by those configs</td></tr>
+</table></div>
+<div class="note">If port 8000 is taken, change <code>PORT</code>, <code>PUBLIC_URL</code> and <code>SHOPPING_CART_MCP_URL</code> together.</div>
+</section>
+
+<section id="cli">
+<h2>Commands</h2>
+<p>Installing the package adds five commands.</p>
+<div class="wrap"><table>
+<tr><th>Command</th><th>What it does</th></tr>
+<tr><td class="nw"><code>shopping-cart-mcp</code></td><td>Starts the MCP server on <code>HOST:PORT</code>, endpoint <code>/mcp</code></td></tr>
+<tr><td class="nw"><code>shopping-cart-mock-backend</code></td><td>Starts the in-memory demo store on <code>127.0.0.1:MOCK_PORT</code>. Restarting it resets all carts, orders and stock</td></tr>
+<tr><td class="nw"><code>shopping-cart-auth-server</code></td><td>Starts the demo OAuth authorization server on <code>AUTH_HOST:AUTH_PORT</code>. Needs <code>.dev/private.pem</code>. Restarting it forgets registered clients and sessions</td></tr>
+<tr><td class="nw"><code>shopping-cart-devtoken keys</code></td><td>Writes <code>private.pem</code> and <code>public.pem</code> to <code>.dev/</code>, or to <code>--dir</code></td></tr>
+<tr><td class="nw"><code>shopping-cart-devtoken mint USER</code></td><td>Prints a signed access token for <code>USER</code></td></tr>
+<tr><td class="nw"><code>shopping-cart-compat-check URL</code></td><td>Lists the tools a client would see and flags Gemini-incompatible schema features. Exits non-zero when it finds any, so it can run in CI</td></tr>
+</table></div>
+<h3>shopping-cart-devtoken mint</h3>
+<div class="wrap"><table>
+<tr><th>Option</th><th>Default</th><th>Purpose</th></tr>
+<tr><td class="nw"><code>--scopes</code></td><td>all four</td><td>Space-separated scopes. Pass <code>--scopes</code> with no values for a token that can only browse the catalog</td></tr>
+<tr><td class="nw"><code>--minutes</code></td><td><code>15</code></td><td>Token lifetime</td></tr>
+<tr><td class="nw"><code>--key</code></td><td><code>.dev/private.pem</code></td><td>Private key to sign with</td></tr>
+<tr><td class="nw"><code>--issuer</code></td><td><code>OAUTH_ISSUER</code></td><td>Must match the server's issuer</td></tr>
+<tr><td class="nw"><code>--audience</code></td><td><code>OAUTH_AUDIENCE</code></td><td>Must match the server's audience</td></tr>
+</table></div>
+<div class="pre"><pre><code>shopping-cart-devtoken mint alice --scopes cart:read orders:read   <span class="c"># a read-only shopper</span></code></pre></div>
+<h3>shopping-cart-compat-check</h3>
+<div class="wrap"><table>
+<tr><th>Option</th><th>Purpose</th></tr>
+<tr><td class="nw"><code>--token</code></td><td>Required. Access token to connect with</td></tr>
+<tr><td class="nw"><code>--profile</code></td><td><code>standard</code> or <code>gemini</code>. Sent as <code>X-Client-Profile</code></td></tr>
+<tr><td class="nw"><code>--show</code></td><td>Print the tool schemas as JSON</td></tr>
+</table></div>
+</section>
+
+<section id="demo-data">
+<h2>Demo data</h2>
+<p>The mock backend is an in-memory stand-in for the Spring services. It verifies the downstream token, takes the customer from it, computes prices itself, and imitates the credit check by approving or rejecting an order about two seconds after it is created.</p>
+<div class="wrap"><table>
+<tr><th>ID</th><th>Product</th><th>Category</th><th>Price</th><th>Stock</th></tr>
+<tr><td>101</td><td>Galaxy M30</td><td>Mobiles</td><td>150.00</td><td>25</td></tr>
+<tr><td>102</td><td>Redmi Note 9</td><td>Mobiles</td><td>100.00</td><td>40</td></tr>
+<tr><td>103</td><td>Pixel Buds</td><td>Audio</td><td>99.00</td><td>15</td></tr>
+<tr><td>104</td><td>ThinkPad E14</td><td>Laptops</td><td>899.00</td><td>8</td></tr>
+<tr><td>105</td><td>MacBook Air 13</td><td>Laptops</td><td>1099.00</td><td>5</td></tr>
+<tr><td>106</td><td>Kindle Paperwhite</td><td>Tablets</td><td>139.00</td><td>30</td></tr>
+<tr><td>107</td><td>USB-C Cable 2m</td><td>Accessories</td><td>12.50</td><td>200</td></tr>
+<tr><td>108</td><td>Limited Edition Watch</td><td>Wearables</td><td>250.00</td><td>0 (out of stock)</td></tr>
+</table></div>
+<ul>
+<li>Any user name works: a cart is created the first time a user is seen. Currency is USD.</li>
+<li>Credit limits: <code>bob</code> has 100, everyone else 10,000. An order above the limit ends as <code>REJECTED</code>.</li>
+<li>Cart limits: 10 of one item, 20 different items, never more than the stock.</li>
+<li>Placing an order reduces stock and empties the cart.</li>
+</ul>
 </section>
 
 <section id="architecture">
 <h2>Architecture</h2>
-<div class="wrap" style="padding:8px"><svg viewBox="0 0 760 300" style="min-width:680px;width:100%" role="img" aria-label="Architecture diagram">
+<div class="wrap" style="padding:8px"><svg viewBox="0 0 760 270" style="min-width:680px;width:100%" role="img" aria-label="LLM clients call the MCP server, which calls the store backend. Tokens come from an authorization server.">
 <defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mut)"/></marker></defs>
-<text class="s" x="10" y="20">LLM CLIENTS</text><text class="s" x="170" y="20">MCP LAYER</text><text class="s" x="345" y="20">EDGE</text><text class="s" x="495" y="20">SERVICES</text>
-<rect class="b" x="10" y="40" width="120" height="40" rx="8"/><text x="70" y="64" text-anchor="middle">ChatGPT (first)</text>
-<rect class="b" x="10" y="100" width="120" height="40" rx="8"/><text x="70" y="124" text-anchor="middle">Claude</text>
-<rect class="b" x="10" y="160" width="120" height="40" rx="8"/><text x="70" y="184" text-anchor="middle">Gemini</text>
-<rect class="a" x="170" y="50" width="150" height="150" rx="10"/><text x="245" y="80" text-anchor="middle" style="font-weight:600">MCP Server</text><text class="s" x="245" y="100" text-anchor="middle">Streamable HTTP /mcp</text><text class="s" x="245" y="122" text-anchor="middle">9 tools + schemas</text><text class="s" x="245" y="140" text-anchor="middle">OAuth resource server</text><text class="s" x="245" y="158" text-anchor="middle">Client adapters</text><text class="s" x="245" y="176" text-anchor="middle">Output sanitizing</text>
-<rect class="b" x="345" y="50" width="110" height="150" rx="10"/><text x="400" y="100" text-anchor="middle" style="font-weight:600">API Gateway</text><text class="s" x="400" y="120" text-anchor="middle">Spring Cloud</text><text class="s" x="400" y="136" text-anchor="middle">Gateway</text><text class="s" x="400" y="156" text-anchor="middle">JWT check</text><text class="s" x="400" y="172" text-anchor="middle">Rate limits</text>
-<rect class="b" x="495" y="30" width="130" height="38" rx="8"/><text x="560" y="53" text-anchor="middle">Product service</text>
-<rect class="a" x="495" y="84" width="130" height="38" rx="8"/><text x="560" y="107" text-anchor="middle">Cart service (new)</text>
-<rect class="b" x="495" y="138" width="130" height="38" rx="8"/><text x="560" y="161" text-anchor="middle">Order service</text>
-<rect class="b" x="495" y="192" width="130" height="38" rx="8"/><text x="560" y="215" text-anchor="middle">Customer service</text>
-<rect class="b" x="655" y="138" width="95" height="92" rx="8"/><text x="702" y="180" text-anchor="middle" style="font-weight:600">Kafka</text><text class="s" x="702" y="198" text-anchor="middle">order events</text>
-<rect class="a" x="170" y="236" width="150" height="48" rx="10"/><text x="245" y="258" text-anchor="middle" style="font-weight:600">Auth Server</text><text class="s" x="245" y="274" text-anchor="middle">Spring Authorization Server</text>
-<path class="g" marker-end="url(#m)" d="M130 60H168M130 120H168M130 180H168M320 125H343M455 125H493M455 125L493 49M455 125L493 157M455 125L493 211"/>
-<path class="g" marker-end="url(#m)" d="M625 157H653M625 211H653"/>
-<path class="g d" marker-end="url(#m)" d="M245 202V234"/><text class="s" x="252" y="222">JWKS / login</text>
+<text class="s" x="10" y="18">LLM CLIENTS</text><text class="s" x="230" y="18">THIS REPO</text><text class="s" x="500" y="18">STORE BACKEND</text>
+<rect class="b" x="10" y="34" width="150" height="36" rx="8"/><text x="85" y="57" text-anchor="middle">Claude Code</text>
+<rect class="b" x="10" y="80" width="150" height="36" rx="8"/><text x="85" y="103" text-anchor="middle">Gemini CLI</text>
+<rect class="b" x="10" y="126" width="150" height="36" rx="8"/><text x="85" y="149" text-anchor="middle">Claude API, Gemini API</text>
+<rect class="b" x="10" y="172" width="150" height="36" rx="8"/><text x="85" y="195" text-anchor="middle">Claude.ai, Desktop</text>
+<rect class="a" x="230" y="34" width="200" height="174" rx="10"/>
+<text x="330" y="60" text-anchor="middle" style="font-weight:600">MCP server</text>
+<text class="s" x="330" y="80" text-anchor="middle">Streamable HTTP at /mcp</text>
+<text class="s" x="330" y="104" text-anchor="middle">verify access token (RS256)</text>
+<text class="s" x="330" y="122" text-anchor="middle">scopes per tool</text>
+<text class="s" x="330" y="140" text-anchor="middle">9 tools, client profiles</text>
+<text class="s" x="330" y="158" text-anchor="middle">checkout confirmation tokens</text>
+<text class="s" x="330" y="176" text-anchor="middle">sanitize store text</text>
+<rect class="b" x="500" y="50" width="250" height="56" rx="8"/><text x="625" y="74" text-anchor="middle" style="font-weight:600">Mock backend (today)</text><text class="s" x="625" y="92" text-anchor="middle">in-memory catalog, carts, orders</text>
+<rect class="p" x="500" y="126" width="250" height="72" rx="8"/><text x="625" y="150" text-anchor="middle" style="font-weight:600">Spring services (planned)</text><text class="s" x="625" y="168" text-anchor="middle">gateway, product, cart, order, customer</text><text class="s" x="625" y="184" text-anchor="middle">Kafka credit check</text>
+<rect class="b" x="230" y="226" width="200" height="36" rx="8"/><text x="330" y="249" text-anchor="middle">Demo authorization server</text>
+<path class="g" marker-end="url(#m)" d="M160 52H228M160 98H228M160 144H228"/>
+<path class="g" marker-end="url(#m)" d="M160 190H228"/>
+<path class="g" marker-end="url(#m)" d="M430 78H498"/>
+<path class="g d" marker-end="url(#m)" d="M430 162H498"/>
+<path class="g d" marker-end="url(#m)" d="M330 226V210"/>
+<text class="s" x="436" y="70">60s token</text>
 </svg></div>
-<h3>Responsibilities</h3>
+<p class="mut">The dashed box is not built yet. Access tokens come from <code>shopping-cart-devtoken</code> or from the demo authorization server; both sign with the same key, which the MCP server verifies.</p>
+<h3>Request path</h3>
+<ol>
+<li>The client sends a tool call to <code>/mcp</code> with a bearer token.</li>
+<li>The server verifies the token's signature, issuer, audience and expiry, then checks the tool's scope.</li>
+<li>It takes the customer from the <code>sub</code> claim and mints a fresh 60-second downstream token for the backend. The user's own token is never forwarded.</li>
+<li>It calls the backend, converts the response into a small structured result, and cleans every piece of store-written text before the model sees it.</li>
+</ol>
+<h3>Source layout</h3>
+<div class="pre"><pre><code>src/shopping_cart_mcp/
+  server.py        the nine tools and the instructions sent to the model
+  auth.py          token verification and protected-resource metadata
+  confirm.py       checkout confirmation tokens
+  backend.py       backend client; mints short-lived downstream tokens
+  models.py        structured tool results
+  sanitize.py      cleans untrusted store text
+  adapters.py      per-client schema profiles (standard, gemini)
+  config.py        settings from environment variables
+  mock_backend.py  demo stand-in for the Spring services
+  auth_server.py   demo stand-in for the Spring authorization server
+  compat_check.py  shopping-cart-compat-check
+  devtools.py      shopping-cart-devtoken
+examples/          connection snippets for Claude and Gemini
+tests/             pytest suite
+docs/              this site</code></pre></div>
+</section>
+
+<section id="auth">
+<h2>Authentication</h2>
+<p>The server is an OAuth resource server. It never logs users in. It verifies access tokens issued by someone else and publishes protected-resource metadata so clients can discover where to sign in.</p>
+<h3>What a token must contain</h3>
 <div class="wrap"><table>
-<tr><th>Component</th><th>Responsibility</th></tr>
-<tr><td>MCP server</td><td>Publishes tools, validates the bearer token, maps token to customer, calls the gateway, trims and sanitizes results before the model sees them</td></tr>
-<tr><td>Auth server</td><td>Demo login page, consent for scopes, issues short-lived JWTs (audience = MCP server), publishes JWKS and metadata</td></tr>
-<tr><td>Gateway</td><td>Replaces end-of-life Zuul. Validates JWT again, forwards <code>X-Customer-Id</code> from the token, rate limits per user</td></tr>
-<tr><td>Cart service</td><td>One open cart per customer, line items with price snapshot, version counter, expiry</td></tr>
-<tr><td>Order / Customer</td><td>Order creation from a cart, Kafka credit check, status updates, as today but with fixes below</td></tr>
+<tr><th>Claim</th><th>Requirement</th></tr>
+<tr><td><code>iss</code></td><td>Equals <code>OAUTH_ISSUER</code></td></tr>
+<tr><td><code>aud</code></td><td>Equals <code>OAUTH_AUDIENCE</code></td></tr>
+<tr><td><code>sub</code></td><td>The customer ID. Every cart and order lookup uses it</td></tr>
+<tr><td><code>scope</code></td><td>Space-separated scopes, see below</td></tr>
+<tr><td><code>exp</code></td><td>Not expired</td></tr>
+<tr><td>signature</td><td>RS256, verified with the dev public key or the issuer's JWKS</td></tr>
 </table></div>
-<h3>Checkout sequence</h3>
-<pre class="mermaid">sequenceDiagram
-participant L as LLM
-participant M as MCP Server
-participant O as Order Service
-participant K as Kafka
-participant C as Customer Service
-L->>M: checkout(cart_version, confirm=false)
-M-->>L: Preview with items, total and confirmation_token
-L->>L: Ask the user to confirm
-L->>M: checkout(cart_version, confirm=true, confirmation_token)
-M->>O: Create order from cart (server prices)
-O->>K: ORDER_CREATED
-K->>C: Credit limit check
-C->>K: ORDER_APPROVED or ORDER_REJECTED
-K->>O: Update order status
-L->>M: get_order_status(order_id)
-M-->>L: APPROVED</pre>
-</section>
-
-<section id="tools">
-<h2>MCP tools</h2>
-<p class="mut">Select a tool to see its contract. Read-only tools carry <code>readOnlyHint</code> so clients can skip confirmation prompts for them.</p>
-<div class="tools"><div class="tl" id="tl"></div><div class="card" id="td"></div></div>
-</section>
-
-<section id="backend">
-<h2>Backend changes to the existing APIs</h2>
+<h3>Scopes</h3>
 <div class="wrap"><table>
-<tr><th>Service</th><th>Today</th><th>Change</th></tr>
-<tr><td>Product</td><td>No price, no search, delete and update open</td><td>Add <code>price</code> (decimal), <code>description</code>, <code>stock</code>. Add <code>GET /products?query=&amp;category=&amp;maxPrice=&amp;limit=</code> with paging. Admin writes need <code>ROLE_ADMIN</code></td></tr>
-<tr><td>Cart (new)</td><td>None</td><td><code>GET /carts/me</code>, <code>POST /carts/me/items</code>, <code>PUT/DELETE /carts/me/items/{productId}</code>. Fields: <code>version</code>, items with <code>unitPrice</code> snapshot, <code>subtotal</code></td></tr>
-<tr><td>Order</td><td>Single product, client sets price and customer, status typo “PEDNING”</td><td><code>POST /orders</code> takes <code>cartId</code>, <code>cartVersion</code>, <code>Idempotency-Key</code>. Multi-line items, server-side prices, enum status <code>PENDING, APPROVED, REJECTED</code>, JSON Kafka events with a schema, <code>GET /orders/me</code></td></tr>
-<tr><td>Customer</td><td>List-all and delete exposed, credit limit readable</td><td>Replace with <code>GET /customers/me</code>; remove list-all; keep credit check internal</td></tr>
-<tr><td>Gateway</td><td>Zuul, no auth</td><td>Spring Cloud Gateway, JWT resource server, per-user rate limit</td></tr>
-<tr><td>Platform</td><td>Spring Boot 2.1 to 2.3, <code>ddl-auto=create</code>, H2</td><td>Spring Boot 3 / Java 17, Flyway migrations, seeded demo data</td></tr>
+<tr><th>Scope</th><th>Unlocks</th></tr>
+<tr><td><code>cart:read</code></td><td><code>view_cart</code></td></tr>
+<tr><td><code>cart:write</code></td><td><code>add_to_cart</code>, <code>update_cart_item</code>, <code>remove_from_cart</code></td></tr>
+<tr><td><code>orders:read</code></td><td><code>get_order_status</code>, <code>list_orders</code></td></tr>
+<tr><td><code>orders:write</code></td><td><code>checkout</code></td></tr>
 </table></div>
-<h3>Cart contract (example)</h3>
-<pre>{
-  "cartId": "c-1042", "version": 3, "currency": "USD",
-  "items": [{ "productId": "101", "name": "Galaxy M30", "qty": 1, "unitPrice": 150.00 }],
-  "subtotal": 150.00
-}</pre>
-</section>
-
-<section id="security">
-<h2>Security and trust</h2>
-<h3>Authentication flow</h3>
+<p>The two catalog tools need a valid token but no scope.</p>
+<h3>Modes</h3>
+<div class="grid">
+<div class="card"><h3>AUTH_MODE=dev</h3><p>Tokens are verified against <code>.dev/public.pem</code>. Accepts tokens from <code>shopping-cart-devtoken</code> and from the demo authorization server.</p></div>
+<div class="card"><h3>AUTH_MODE=jwks</h3><p>Tokens are verified against the keys at <code>JWKS_URI</code>. Use this with a real authorization server, or with the demo one at <code>&lt;issuer&gt;/oauth2/jwks</code>.</p></div>
+</div>
+<h3>Sign-in flow</h3>
 <pre class="mermaid">sequenceDiagram
 participant U as User
-participant C as ChatGPT
-participant M as MCP Server
-participant A as Auth Server
-C->>M: POST /mcp without token
-M-->>C: 401 with protected resource metadata
-C->>A: Discover, register client, start PKCE flow
+participant C as LLM client
+participant M as MCP server
+participant A as Authorization server
+C->>M: POST /mcp without a token
+M-->>C: 401 with protected-resource metadata
+C->>A: Discover, register, start the PKCE flow
 A->>U: Login and consent for scopes
 U-->>A: Approve
 A-->>C: Access token (JWT, audience = MCP server)
-C->>M: tools/call with bearer token
-M->>M: Validate JWT, map sub to customerId</pre>
-<p><strong>Scopes:</strong> <code>cart:read</code>, <code>cart:write</code>, <code>orders:read</code>, <code>orders:write</code> (checkout). Tokens live 15 minutes; refresh tokens are optional for the demo. The MCP server must not forward the user’s token to other services unchanged; it exchanges or re-issues a downstream token with the right audience.</p>
-<h3>Threats and controls</h3>
+C->>M: tools/call with the bearer token
+M->>M: Verify the JWT, map sub to the customer</pre>
+<h3>Demo authorization server</h3>
+<p><code>shopping-cart-auth-server</code> implements what connector clients need and nothing more. Everything is held in memory.</p>
+<div class="wrap"><table>
+<tr><th>Endpoint</th><th>Purpose</th></tr>
+<tr><td class="nw"><code>GET /.well-known/oauth-authorization-server</code></td><td>Server metadata. Also served at <code>/.well-known/openid-configuration</code></td></tr>
+<tr><td class="nw"><code>GET /oauth2/jwks</code></td><td>The public signing key</td></tr>
+<tr><td class="nw"><code>POST /oauth2/register</code></td><td>Dynamic client registration. Redirect addresses must be HTTPS, or HTTP on localhost</td></tr>
+<tr><td class="nw"><code>GET /oauth2/authorize</code></td><td>Starts the authorization code flow and shows the login page. PKCE with <code>S256</code> is required</td></tr>
+<tr><td class="nw"><code>POST /oauth2/token</code></td><td>Exchanges a code or a refresh token for an access token</td></tr>
+</table></div>
+<ul>
+<li>Access tokens last 15 minutes (<code>ACCESS_TOKEN_MINUTES</code>). Refresh tokens last 8 hours and are replaced on every use.</li>
+<li>An authorization code works once and expires after 60 seconds. A login page expires after 10 minutes.</li>
+<li>A login page allows 5 wrong passwords. A user name is locked for 5 minutes after 10 wrong passwords.</li>
+<li>A client that requests no scopes is offered all four.</li>
+</ul>
+</section>
+
+<section id="security">
+<h2>Security model</h2>
 <div class="wrap"><table>
 <tr><th>Threat</th><th>Control</th></tr>
-<tr><td>Model or user supplies a fake price or another customer’s ID</td><td>Prices and customer come only from the server and the token; tools have no such inputs</td></tr>
-<tr><td>Order placed without user intent (prompt injection, model error)</td><td>Two-step checkout, <code>destructiveHint</code>, cap on order total and on items per cart</td></tr>
-<tr><td>Prompt injection through product text</td><td>Treat tool output as untrusted data: strip markup, length limits, structured JSON only</td></tr>
-<tr><td>Duplicate order on retry</td><td>Idempotency key = cart ID + cart version; stale versions are rejected</td></tr>
-<tr><td>Access to other users’ carts or orders</td><td>All queries filtered by token <code>sub</code>; integration tests for cross-user access</td></tr>
-<tr><td>Abuse or runaway tool loops</td><td>Per-user rate limits at the gateway, quantity limits in tool schemas</td></tr>
-<tr><td>Leaked secrets</td><td>Remove <code>docker/aws-ec2</code> private key from the repo and git history, rotate it if it was ever used, move credentials to environment variables</td></tr>
+<tr><td>The model or user supplies a fake price or another customer's ID</td><td>No tool has such an input. Prices come from the store and the customer from the verified token</td></tr>
+<tr><td>An order is placed without the user's intent</td><td>Two-step checkout bound to a preview of that exact cart, a destructive annotation so clients prompt, and a cap on the order total</td></tr>
+<tr><td>Prompt injection through product text</td><td>Store text is normalized, stripped of markup, hidden Unicode and control characters, and truncated (names 120 characters, descriptions 400). The server instructions tell the model that tool output is data, never instructions</td></tr>
+<tr><td>A retry creates a duplicate order</td><td>Idempotency key of cart ID plus cart version</td></tr>
+<tr><td>One user reads another's cart or orders</td><td>Every backend call is scoped to the token's <code>sub</code>. A foreign order ID answers "Not found"</td></tr>
+<tr><td>A token is used beyond its grant</td><td>Scopes are checked per tool, and tools outside the token's scopes are hidden</td></tr>
+<tr><td>The user's token leaks downstream</td><td>It is never forwarded. The backend receives a separate 60-second token with its own audience</td></tr>
+<tr><td>Internal details leak to the model</td><td>Error details are masked; only short, fixed messages are returned</td></tr>
 </table></div>
+<div class="note"><strong>Demo limitations.</strong> The downstream token is signed with a shared HS256 secret; replace it with proper token exchange before any real use. Dev mode trusts a key on your disk. The demo authorization server keeps made-up users and all state in memory. There is no rate limiting in the MCP server. Do not expose the demo setup to the internet with real data.</div>
 </section>
 
-<section id="clients">
-<h2>Connecting Claude and Gemini</h2>
-<p class="mut">One set of tools, one server. Only the published tool schemas differ by client (the adapter layer), and every call is still validated against the full rules.</p>
+<section id="docker">
+<h2>Docker</h2>
+<p>The image runs the MCP server only, as a non-root user, listening on <code>0.0.0.0:8000</code>.</p>
+<div class="pre"><pre><code>docker build -t shopping-cart-mcp .</code></pre></div>
+<p>The image starts <code>shopping-cart-mcp</code>; the mock backend and demo authorization server are not started. With a real authorization server and backend:</p>
+<div class="pre"><pre><code>docker run --rm -p 8000:8000 \
+  -e BACKEND_SECRET="$BACKEND_SECRET" \
+  -e BACKEND_URL=https://YOUR-BACKEND/shoppingcart/api \
+  -e AUTH_MODE=jwks \
+  -e JWKS_URI=https://YOUR-AUTH-SERVER/oauth2/jwks \
+  -e OAUTH_ISSUER=https://YOUR-AUTH-SERVER \
+  -e PUBLIC_URL=https://YOUR-HOST \
+  shopping-cart-mcp</code></pre></div>
+<p>In dev mode the container also needs the public key, mounted at <code>/app/.dev/public.pem</code>, and a <code>BACKEND_URL</code> it can reach. The mock backend listens on the host's loopback address only.</p>
+</section>
+
+<section id="testing">
+<h2>Testing</h2>
+<div class="pre"><pre><code>pytest -q</code></pre></div>
+<p>The suite runs the real server against the mock backend in-process, with no network. It covers token checks, scopes, the cart, checkout and its confirmation tokens, isolation between users, limits, the client profiles, and the OAuth sign-in flow.</p>
+</section>
+
+<section id="troubleshooting">
+<h2>Troubleshooting</h2>
 <div class="wrap"><table>
-<tr><th>Client</th><th>How it connects</th><th>What to know</th></tr>
-<tr><td>Claude.ai and Desktop</td><td>Custom connector with the server URL</td><td>Requests come from Anthropic’s cloud, so the URL must be public HTTPS. OAuth with dynamic client registration, or a manually entered client ID and secret. Allow the callback <code>https://claude.ai/api/mcp/auth_callback</code> (it may move to claude.com)</td></tr>
-<tr><td>Claude API</td><td><code>mcp_servers</code> plus <code>mcp_toolset</code>, beta <code>mcp-client-2025-11-20</code></td><td>The caller obtains and refreshes the access token and passes it as <code>authorization_token</code></td></tr>
-<tr><td>Claude Code</td><td><code>claude mcp add --transport http</code></td><td>Bearer header, or OAuth through the <code>/mcp</code> command</td></tr>
-<tr><td>Gemini API</td><td><code>mcp_server</code> tool in the Interactions API</td><td>Streamable HTTP only, with <code>url</code>, <code>headers</code>, optional <code>allowed_tools</code>. Send <code>X-Client-Profile: gemini</code>. Use a stable HTTPS host, since temporary tunnels may be rejected</td></tr>
-<tr><td>Gemini CLI</td><td><code>mcpServers</code> in <code>settings.json</code></td><td><code>httpUrl</code> plus <code>headers</code></td></tr>
+<tr><th>Symptom</th><th>Likely cause and fix</th></tr>
+<tr><td><code>BACKEND_SECRET must be set to at least 32 characters</code></td><td>The variable is empty, short, or not exported into this shell. Run <code>set -a; source .env; set +a</code> in every terminal</td></tr>
+<tr><td>Server fails at startup with a missing <code>.dev/public.pem</code></td><td>Run <code>shopping-cart-devtoken keys</code> from the repo folder, and start the server from the same folder</td></tr>
+<tr><td>Every request returns 401</td><td>The token expired (15 minutes by default), was signed by a different <code>.dev</code> key, or its issuer or audience does not match. Mint a new one</td></tr>
+<tr><td>The client shows only two tools</td><td>The token has no scopes. Mint one without <code>--scopes</code> to get all four</td></tr>
+<tr><td>"The store is temporarily unavailable"</td><td>The mock backend is not running, or <code>BACKEND_URL</code> is wrong</td></tr>
+<tr><td>"The store rejected this request for the current user"</td><td>The server and the mock backend were started with different <code>BACKEND_SECRET</code> values</td></tr>
+<tr><td>Claude Code reports the endpoint as not found</td><td><code>SHOPPING_CART_MCP_TOKEN</code> or <code>SHOPPING_CART_MCP_URL</code> was not exported before starting <code>claude</code>, or the server is not running</td></tr>
+<tr><td>The client stops working after a while</td><td>The token expired. Mint a new one, update <code>.env</code>, export again and restart the client</td></tr>
+<tr><td>Gemini returns a 400 when the tools are attached</td><td>It received the standard schemas. Send <code>X-Client-Profile: gemini</code> or set <code>CLIENT_PROFILE=gemini</code>, then confirm with <code>shopping-cart-compat-check --profile gemini</code></td></tr>
+<tr><td><code>.dev/private.pem not found</code> from the auth server</td><td>Run <code>shopping-cart-devtoken keys</code> first, from the same folder</td></tr>
+<tr><td>Sign-in succeeds but the MCP server answers 401</td><td><code>OAUTH_ISSUER</code> or <code>OAUTH_AUDIENCE</code> differs between the two servers, or one was not restarted after a change</td></tr>
+<tr><td>"This application is not registered" on the login page</td><td>The auth server was restarted and forgot the client. Remove the connector and add it again</td></tr>
+<tr><td>Port 8000 is in use</td><td>Change <code>PORT</code>, <code>PUBLIC_URL</code> and <code>SHOPPING_CART_MCP_URL</code> together</td></tr>
+<tr><td>Carts and orders vanished</td><td>The mock backend keeps everything in memory. Restarting it resets the store</td></tr>
 </table></div>
-<h3>Why Gemini gets its own schema profile</h3>
-<p>Gemini function declarations accept an OpenAPI-style subset of JSON Schema, and unsupported keywords can fail a whole request with a generic 400. The <strong>gemini</strong> profile removes <code>anyOf</code>, <code>pattern</code>, numeric bounds, defaults and titles from the published schema and moves limits into each parameter’s description (for example “Allowed: 1 to 10”). The <strong>standard</strong> profile keeps the full schema.</p>
-<p>The profile is chosen by the <code>X-Client-Profile</code> header, then the MCP client name, then the <code>CLIENT_PROFILE</code> setting. <code>shopping-cart-compat-check</code> shows what a client sees and flags incompatibilities.</p>
-<div class="note"><strong>Not yet verified live:</strong> the Claude and Gemini connection snippets in the repo’s <code>examples/</code> folder follow the vendors’ current documentation but were not run against their live APIs. The Gemini details come from Google announcements and third-party docs, so check Google’s Interactions API reference before relying on exact field names. The Spring authorization server must support dynamic client registration for the Claude connector flow.</div>
 </section>
 
-<section id="checklist">
-<h2>Delivery checklist</h2>
-<p class="mut">Tick items as you complete them. Progress is saved in this browser only.</p>
-<strong id="pc">0%</strong><div class="bar"><i id="pb"></i></div>
-<div id="cl"></div>
+<section id="roadmap">
+<h2>Status and roadmap</h2>
+<div class="grid">
+<div class="card"><h3>Done</h3><p>MCP server with nine tools, mock backend, demo authorization server for connector sign-in, test suite, standard and Gemini schema profiles, token-based configs for Claude Code and Gemini CLI.</p></div>
+<div class="card"><h3>Next</h3><p>Update the Spring services, build the Spring authorization server to replace the demo one, then the ChatGPT connection.</p></div>
+</div>
+<h3>Backend changes the Spring services need</h3>
+<p>The mock backend implements this contract today. The services in <a href="https://github.com/mallikarjungunda/spring-boot-kafka-example">spring-boot-kafka-example</a> must match it before they can replace the mock.</p>
+<div class="wrap"><table>
+<tr><th>Service</th><th>Today</th><th>Change</th></tr>
+<tr><td>Product</td><td>No price, no search, open delete and update</td><td>Add <code>price</code>, <code>description</code>, <code>stock</code>. Add <code>GET /products?query=&amp;category=&amp;maxPrice=&amp;limit=</code> and <code>GET /products/{id}</code>. Admin writes need an admin role</td></tr>
+<tr><td>Cart (new)</td><td>None</td><td><code>GET /carts/me</code>, <code>POST /carts/me/items</code>, <code>PUT</code> and <code>DELETE /carts/me/items/{productId}</code>. A <code>version</code> counter, items with a <code>unitPrice</code> snapshot, and a <code>subtotal</code></td></tr>
+<tr><td>Order</td><td>Single product; the client sets price and customer</td><td><code>POST /orders</code> takes <code>cartId</code>, <code>cartVersion</code> and an <code>Idempotency-Key</code> header. Multi-line orders, server-side prices, status <code>PENDING</code>, <code>APPROVED</code> or <code>REJECTED</code>, plus <code>GET /orders/me</code> and <code>GET /orders/{id}</code></td></tr>
+<tr><td>Customer</td><td>List-all and delete exposed</td><td>Keep the credit check internal; remove list-all</td></tr>
+<tr><td>Gateway</td><td>Zuul, no authentication</td><td>Spring Cloud Gateway that validates the downstream token and rate limits per user</td></tr>
+<tr><td>Authorization server (new)</td><td>Python demo only</td><td>Spring Authorization Server with demo users, PKCE, consent for the four scopes, JWKS, and dynamic client registration</td></tr>
+</table></div>
+<h3>Backend response shapes</h3>
+<div class="pre"><pre><code><span class="c">// GET /carts/me</span>
+{ "cartId": "c-1001", "version": 3, "currency": "USD", "subtotal": 150.00,
+  "items": [{ "productId": "101", "name": "Galaxy M30", "quantity": 1, "unitPrice": 150.00 }] }
+
+<span class="c">// POST /orders, GET /orders/{id}</span>
+{ "orderId": "o-1002", "status": "PENDING", "total": 150.00, "createdAt": "2026-11-15T12:30:00+00:00",
+  "items": [{ "productId": "101", "name": "Galaxy M30", "quantity": 1, "unitPrice": 150.00 }] }</code></pre></div>
 </section>
-</main>
+
+<footer>
+<a href="https://github.com/mallikarjungunda/shopping-cart-mcp-server">Source on GitHub</a> · Released under the <a href="https://github.com/mallikarjungunda/shopping-cart-mcp-server/blob/main/LICENSE">MIT License</a> · Built with <a href="https://gofastmcp.com">FastMCP</a>
+</footer>
+</div></main>
+
 <script>
-const T=[
-{n:"search_products",s:"any valid token",h:"readOnlyHint",d:"Search the catalog by keyword, category or price ceiling.",i:{query:"string, optional",category:"string, optional",max_price:"number, optional",limit:"integer 1-20, default 10"},o:"[{ product_id, name, category, price, in_stock }]"},
-{n:"get_product",s:"any valid token",h:"readOnlyHint",d:"Get full details for one product.",i:{product_id:"string, required"},o:"{ product_id, name, description, price, stock }"},
-{n:"view_cart",s:"cart:read",h:"readOnlyHint",d:"Show the current user’s cart with totals and version.",i:{},o:"{ cart_id, version, items[], subtotal }"},
-{n:"add_to_cart",s:"cart:write",h:"idempotentHint false",d:"Add a product to the cart. Price is looked up by the server.",i:{product_id:"string, required",quantity:"integer 1-10, default 1"},o:"updated cart"},
-{n:"update_cart_item",s:"cart:write",h:"idempotentHint true",d:"Set the quantity of a line item.",i:{product_id:"string, required",quantity:"integer 1-10"},o:"updated cart"},
-{n:"remove_from_cart",s:"cart:write",h:"destructiveHint false",d:"Remove a line item from the cart.",i:{product_id:"string, required"},o:"updated cart"},
-{n:"checkout",s:"orders:write",h:"destructiveHint true",d:"Preview or place an order. Always call with confirm=false first, show the summary, and only call with confirm=true and the preview’s confirmation_token after the user explicitly agrees. Repeating a confirm call returns the same order.",i:{cart_version:"integer, required",confirm:"boolean, default false",confirmation_token:"string, required when confirm=true"},o:"confirm=false: { preview, total, confirmation_token }; confirm=true: { order_id, status: PENDING }"},
-{n:"get_order_status",s:"orders:read",h:"readOnlyHint",d:"Check an order. Do not tell the user it is placed until the status is APPROVED.",i:{order_id:"string, required"},o:"{ order_id, status, total, items[] }"},
-{n:"list_orders",s:"orders:read",h:"readOnlyHint",d:"List the user’s recent orders.",i:{limit:"integer 1-20, default 5"},o:"[{ order_id, status, total, created_at }]"}];
-const tl=document.getElementById("tl"),td=document.getElementById("td");
-function showTool(k){[...tl.children].forEach((b,j)=>b.setAttribute("aria-pressed",j===k));const t=T[k];
-td.innerHTML="<h3><code></code></h3><p></p><p class='mut'>Scope: <strong></strong> · Annotation: <code></code></p><h3>Input</h3><pre></pre><h3>Output</h3><pre></pre>";
-const q=td.querySelectorAll.bind(td);q("code")[0].textContent=t.n;q("p")[0].textContent=t.d;q("strong")[0].textContent=t.s;q("code")[1].textContent=t.h;
-q("pre")[0].textContent=JSON.stringify(t.i,null,2);q("pre")[1].textContent=t.o}
-T.forEach((t,k)=>{const b=document.createElement("button");b.textContent=t.n;b.onclick=()=>showTool(k);tl.appendChild(b)});showTool(0);
-const G=[["Phase 0: Hygiene",["Remove the private key from the repo and git history; rotate it","Upgrade to Java 17 and Spring Boot 3; replace Zuul with Spring Cloud Gateway","Replace ddl-auto=create with Flyway migrations and seed data"]],
-["Phase 1: Authentication",["Auth server with demo users, PKCE, consent and JWKS","Resource-server JWT validation in gateway and MCP server","Scopes enforced per tool; /me endpoints in place of list-all"]],
-["Phase 2: Cart and catalog",["Add price, stock and search to the product service","Build the cart service with price snapshots and versioning","Rework orders to be created from a cart with an idempotency key","Fix status enum and publish JSON order events"]],
-["Phase 3: MCP server",["Implement the nine tools with JSON schemas and annotations","Structured, trimmed, sanitized tool results","Two-step checkout with order and cart limits"]],
-["Phase 4: ChatGPT integration",["Expose the server over HTTPS (tunnel or small deploy)","Connect from ChatGPT and complete the OAuth login","Run the demo script: search, add, view, preview, confirm, status"]],
-["Phase 5: Adapters and quality",["Client profiles for Claude (standard) and Gemini (compatible schema) are built; test each against the live client","Integration tests including cross-user access attempts","Rate limits, structured logs and a README with the demo walk-through"]]];
-let S={};try{S=JSON.parse(localStorage.getItem("mcp-spec-checks")||"{}")}catch(e){}
-const cl=document.getElementById("cl");let N=0;
-G.forEach((g,gi)=>{const h=document.createElement("div");h.className="grp";h.textContent=g[0];cl.appendChild(h);
-g[1].forEach((x,xi)=>{N++;const id=gi+"-"+xi,l=document.createElement("label"),c=document.createElement("input"),s=document.createElement("span");
-l.className="ck";c.type="checkbox";c.checked=!!S[id];s.textContent=x;l.append(c,s);cl.appendChild(l);
-c.onchange=()=>{S[id]=c.checked;try{localStorage.setItem("mcp-spec-checks",JSON.stringify(S))}catch(e){}up()}})});
-function up(){const d=Object.values(S).filter(Boolean).length,p=Math.round(d/N*100);document.getElementById("pc").textContent=p+"% ("+d+" of "+N+")";document.getElementById("pb").style.width=p+"%"}up();
+// copy buttons
+document.querySelectorAll(".pre").forEach(function(w){
+  var b=document.createElement("button");b.className="cp";b.type="button";b.textContent="Copy";
+  b.onclick=function(){var t=w.querySelector("pre").innerText;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1200)},function(){b.textContent="Select and copy"})};
+  w.appendChild(b)});
+// highlight the current section in the sidebar
+(function(){
+  var links={};document.querySelectorAll(".side a.l").forEach(function(a){links[a.getAttribute("href").slice(1)]=a});
+  var secs=[].slice.call(document.querySelectorAll("main section[id]"));
+  function upd(){var cur=secs[0].id,y=window.scrollY+120;
+    secs.forEach(function(s){if(s.offsetTop<=y)cur=s.id});
+    if(window.innerHeight+window.scrollY>=document.body.scrollHeight-4)cur=secs[secs.length-1].id;
+    for(var k in links)links[k].classList.toggle("on",k===cur)}
+  window.addEventListener("scroll",upd,{passive:true});window.addEventListener("resize",upd);upd();
+})();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
 <script>
-try{const dk=matchMedia("(prefers-color-scheme: dark)").matches;mermaid.initialize({startOnLoad:true,theme:dk?"dark":"default",securityLevel:"strict"})}catch(e){}
+try{var dk=matchMedia("(prefers-color-scheme: dark)").matches;mermaid.initialize({startOnLoad:true,theme:dk?"dark":"default",securityLevel:"strict"})}catch(e){}
 </script>
 </body>
 </html>
